@@ -412,6 +412,10 @@ a {
   align-items: stretch;
 }
 
+.stories-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .catalog-card,
 .story-card {
   background: #fffefa;

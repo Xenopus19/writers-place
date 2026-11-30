@@ -68,7 +68,7 @@ articlesRouter.get('/', async (req, res, next) => {
   }
 
   try {
-    const { genre } = parsed.data;
+    const { genre, limit } = parsed.data;
     let idFilter: string[] | undefined;
     if (genre) {
       const genreRow = await Genre.findOne({
@@ -93,6 +93,7 @@ articlesRouter.get('/', async (req, res, next) => {
       where: idFilter ? { id: idFilter } : undefined,
       include: [genreInclude],
       order: [['createdAt', 'DESC']],
+      limit,
     });
     const likesCounts = await getLikesCounts(articles.map((article) => article.id));
     res.json(

@@ -8,9 +8,7 @@ import { Spinner } from '../ui/spinner';
 import Article from './Article';
 import useQueryError from '../../hooks/useQueryError';
 import { Button } from '../ui/button';
-
-const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString('en-CA');
+import { formatDate } from '../../utils/formatDate';
 
 const ArticlePage = () => {
   const { id } = useParams<{ id: string }>();

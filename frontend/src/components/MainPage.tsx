@@ -1,45 +1,29 @@
 
 import { Link } from 'react-router-dom'
+import useGenres from '../hooks/useGenres'
+import useLatestArticles from '../hooks/useLatestArticles'
+import useQueryError from '../hooks/useQueryError'
 import { useUser } from './UserContext'
 
-const categories = [
-  'All stories',
-  'Lifestyle',
-  'Culture',
-  'Books',
-  'Technology',
-  'Personal',
-]
-
-const features = [
-  {
-    number: '01',
-    category: 'LIFESTYLE',
-    title: 'The art of slowing down',
-    description: 'Finding beauty in ordinary moments and learning to enjoy the little things.',
-    image:
-      'https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=800',
-  },
-  {
-    number: '02',
-    category: 'CULTURE',
-    title: 'Stories that stay with us',
-    description: 'Exploring the books, films and ideas that change the way we see the world.',
-    image:
-      'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=800',
-  },
-  {
-    number: '03',
-    category: 'INSPIRATION',
-    title: 'A world of new perspectives',
-    description: 'Sometimes all we need is a different point of view.',
-    image:
-      'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=800',
-  },
-]
+const LATEST_ARTICLES_COUNT = 4
 
 const MainPage = () => {
   const user = useUser()
+  const genres = useGenres()
+  const latest = useLatestArticles(LATEST_ARTICLES_COUNT)
+
+  useQueryError(
+    genres.error,
+    genres.errorUpdatedAt,
+    genres.isError,
+    'Failed to load genres',
+  )
+  useQueryError(
+    latest.error,
+    latest.errorUpdatedAt,
+    latest.isError,
+    'Failed to load latest articles',
+  )
 
   return (
     <div className="home-page">
@@ -143,13 +127,17 @@ const MainPage = () => {
         </div>
 
         <div className="category-list">
-          {categories.map((category) => (
+          <Link to="/articles" className="category-pill">
+            All stories
+            <span>↗</span>
+          </Link>
+          {genres.data?.map((genre) => (
             <Link
-              to="/articles"
-              key={category}
+              to="/search"
+              key={genre.id}
               className="category-pill"
             >
-              {category}
+              {genre.name}
               <span>↗</span>
             </Link>
           ))}
@@ -161,38 +149,33 @@ const MainPage = () => {
       <section className="stories-section">
         <div className="section-heading">
           <div>
-            <span className="section-eyebrow">A LITTLE INSPIRATION</span>
-            <h2>Stories to explore</h2>
+            <span className="section-eyebrow">FRESH FROM THE COMMUNITY</span>
+            <h2>Latest stories</h2>
           </div>
 
-          <Link to="/articles" className="view-all">
+          <Link to="/search" className="view-all">
             Discover more ↗
           </Link>
         </div>
 
         <div className="stories-grid">
-          {features.map((item) => (
+          {latest.data?.map((article) => (
             <Link
-              to="/articles"
+              to={`/articles/${article.id}`}
               className="story-card"
-              key={item.number}
+              key={article.id}
             >
-              <div className="story-image-wrapper">
-                <img src={item.image} alt={item.title} />
-                <span className="story-number">{item.number}</span>
-              </div>
-
               <div className="story-info">
                 <span className="story-category">
-                  {item.category}
+                  {article.genres.join(' · ')}
                 </span>
 
-                <h3>{item.title}</h3>
+                <h3>{article.title}</h3>
 
-                <p>{item.description}</p>
+                <p>{article.description}</p>
 
                 <span className="story-read">
-                  Explore stories <span>↗</span>
+                  Read article <span>↗</span>
                 </span>
               </div>
             </Link>

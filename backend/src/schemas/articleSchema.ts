@@ -14,6 +14,7 @@ export const searchArticlesSchema = z.object({
 
 export const listArticlesSchema = z.object({
   genre: z.string().trim().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
 });
 
 export const updateArticleSchema = createArticleSchema

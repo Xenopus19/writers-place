@@ -8,6 +8,16 @@ export const getArticles = async (): Promise<Article[]> => {
   return data;
 };
 
+export const getLatestArticles = async (limit: number): Promise<Article[]> => {
+  const { data } = await api.get<Article[]>("/articles", { params: { limit } });
+  return data;
+};
+
+export const getUserArticles = async (userId: string): Promise<Article[]> => {
+  const { data } = await api.get<Article[]>(`/users/${userId}/articles`);
+  return data;
+};
+
 export type CreateArticleData = {
   title: string;
   description: string;

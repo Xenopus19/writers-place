@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { formatDate } from '../../utils/formatDate';
 
 interface ArticleCardProps {
   id: string | number;
@@ -48,7 +49,7 @@ export const ArticleCard = ({
           <div className="card-meta">
             <span className="meta-likes">♥ {likesCount} likes</span>
             <span className="meta-divider">•</span>
-            <span className="meta-date">{createdAt || '2026-01-01'}</span>
+            <span className="meta-date">{createdAt ? formatDate(createdAt) : '2026-01-01'}</span>
           </div>
 
           <Link to={`/articles/${id}`} className="read-more-link">

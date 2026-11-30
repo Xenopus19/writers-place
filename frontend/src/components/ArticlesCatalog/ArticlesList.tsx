@@ -1,14 +1,5 @@
 import { ArticleCard } from './ArticleCard';
-
-interface Article {
-  id: string | number;
-  title: string;
-  description: string;
-  genres?: string[];
-  likesCount?: number;
-  createdAt?: string;
-  coverUrl?: string;
-}
+import type { Article } from '../../types';
 
 interface ArticlesListProps {
   articles: Article[];

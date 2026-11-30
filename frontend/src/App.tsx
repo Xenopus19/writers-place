@@ -4,7 +4,6 @@ import './App.css'
 import AppLayout from './AppLayout'
 import ArticlePage from './components/ArticlePage'
 import ArticleSearch from './components/ArticleSearch'
-import ArticlesCatalog from './components/ArticlesCatalog'
 import LogIn from './components/Login'
 import MainPage from './components/MainPage'
 import PublishArticle from './components/PublishArticle'
@@ -21,7 +20,6 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/', element: <MainPage /> },
-      { path: '/articles', element: <ArticlesCatalog /> },
       { path: '/search', element: <ArticleSearch /> },
       { path: '/articles/:id', element: <ArticlePage /> },
       { path: '/login', element: <LogIn /> },
