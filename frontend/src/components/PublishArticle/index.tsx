@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -36,6 +37,7 @@ const getServerErrorMessage = (error: unknown): string => {
 };
 
 const PublishArticle = () => {
+  const navigate = useNavigate();
   const createArticleMutation = useCreateArticle();
   const {
     data: genres = [],
@@ -108,7 +110,10 @@ const PublishArticle = () => {
           clearErrors();
           setServerError(null);
           createArticleMutation.mutate(data, {
-            onSuccess: () => reset(),
+            onSuccess: (article) => {
+              reset();
+              navigate(`/articles/${article.id}`);
+            },
             onError: handleServerError,
           });
         })}

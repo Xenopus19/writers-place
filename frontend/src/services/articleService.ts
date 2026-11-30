@@ -1,4 +1,5 @@
 import api from "../utils/api";
+import { z } from "zod";
 import type { CreateComment, UpdateComment } from "@writers-place/shared";
 import type { Article, Comment } from "../types";
 
@@ -16,9 +17,9 @@ export type CreateArticleData = {
 
 export const createArticle = async (
   article: CreateArticleData,
-): Promise<unknown> => {
+): Promise<Pick<Article, "id">> => {
   const { data } = await api.post<{ data: unknown }>("/articles", article);
-  return data.data;
+  return z.object({ id: z.string().min(1) }).parse(data.data);
 };
 
 export const getArticle = async (id: string): Promise<Article> => {
