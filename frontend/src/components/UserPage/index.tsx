@@ -34,7 +34,7 @@ const UserPage = () => {
         <div className="profile-avatar-wrapper">
           <img
             src={user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500'}
-            alt={user.username}
+            alt={`Profile picture of ${user.name || user.username}`}
             className="profile-avatar"
           />
         </div>
