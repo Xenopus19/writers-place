@@ -165,10 +165,10 @@ const MainPage = () => {
               className="story-card"
               key={article.id}
             >
-              <div className="story-image-wrapper">
+              {/*<div className="story-image-wrapper">
                 <img src={item.image} alt="" />
                 <span className="story-number">{item.number}</span>
-              </div>
+              </div>*/}
 
               <div className="story-info">
                 <span className="story-category">

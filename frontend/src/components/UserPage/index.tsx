@@ -8,11 +8,12 @@ import useQueryError from '../../hooks/useQueryError';
 import { ArticlesList } from '../ArticlesCatalog/ArticlesList';
 import { Button } from '../ui/button';
 import { Spinner } from '../ui/spinner';
+import { articleQueryKeys } from '../../utils/articleQueryKeys';
 
 const UserPage = () => {
   const user = useUser();
   const articlesQuery = useQuery<Article[]>({
-    queryKey: ['user-articles', user?.id],
+    queryKey: articleQueryKeys.list('user', user?.id),
     enabled: !!user,
     queryFn: () => {
       if (!user) throw new Error('User is required to load articles');

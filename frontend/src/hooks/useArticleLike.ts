@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { likeArticle, unlikeArticle } from '../services/articleService';
 import type { Article } from '../types';
+import { articleQueryKeys } from '../utils/articleQueryKeys';
 import useError from './useError';
 
 const useArticleLike = (articleId: string) => {
   const queryClient = useQueryClient();
   const { reportError } = useError();
-  const queryKey = ['articles', articleId];
+  const queryKey = articleQueryKeys.detail(articleId);
 
   return useMutation({
     mutationFn: (liked: boolean) =>
@@ -38,6 +39,7 @@ const useArticleLike = (articleId: string) => {
       queryClient.setQueryData<Article>(queryKey, (current) =>
         current && { ...current, likesCount, likedByMe: liked },
       );
+      void queryClient.invalidateQueries({ queryKey: articleQueryKeys.lists() });
     },
   });
 };

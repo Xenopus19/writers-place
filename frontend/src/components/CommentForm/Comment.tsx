@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { updateArticleComment, deleteArticleComment } from '../../services/articleService';
 import useError from '../../hooks/useError';
+import { articleQueryKeys } from '../../utils/articleQueryKeys';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 
@@ -34,7 +35,7 @@ const Comment = ({ articleId, isAuthor, comment }: CommentProps) => {
     onSuccess: () => {
       setIsEditing(false);
       void queryClient.invalidateQueries({
-        queryKey: ['articles', articleId, 'comments'],
+        queryKey: articleQueryKeys.comments(articleId),
       });
     },
     onError: (error) => {
@@ -45,7 +46,7 @@ const Comment = ({ articleId, isAuthor, comment }: CommentProps) => {
     mutationFn: () => deleteArticleComment(articleId, comment.id),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ['articles', articleId, 'comments'],
+        queryKey: articleQueryKeys.comments(articleId),
       });
     },
     onError: (error) => {

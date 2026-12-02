@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { createArticleComment } from '../../services/articleService';
 import useError from '../../hooks/useError';
 import { ApiError } from '../../utils/ApiError';
+import { articleQueryKeys } from '../../utils/articleQueryKeys';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 
@@ -23,7 +24,7 @@ const CommentForm = ({ articleId }: { articleId: string }) => {
     onSuccess: () => {
       form.reset();
       void queryClient.invalidateQueries({
-        queryKey: ['articles', articleId, 'comments'],
+        queryKey: articleQueryKeys.comments(articleId),
       });
     },
     onError: (error) => {

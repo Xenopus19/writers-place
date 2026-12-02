@@ -9,19 +9,20 @@ import Article from './Article';
 import useQueryError from '../../hooks/useQueryError';
 import { Button } from '../ui/button';
 import { formatDate } from '../../utils/formatDate';
+import { articleQueryKeys } from '../../utils/articleQueryKeys';
 
 const ArticlePage = () => {
   const { id } = useParams<{ id: string }>();
   const user = useUser();
 
   const articleQuery = useQuery({
-    queryKey: ['articles', id],
+    queryKey: articleQueryKeys.detail(id),
     queryFn: () => getArticle(id!),
     enabled: !!id,
   });
 
   const commentsQuery = useQuery({
-    queryKey: ['articles', id, 'comments'],
+    queryKey: articleQueryKeys.comments(id),
     queryFn: () => getArticleComments(id!),
     enabled: !!id,
   });

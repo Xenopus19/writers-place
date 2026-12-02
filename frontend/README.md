@@ -8,6 +8,12 @@ seconds after each failed request. Each request times out after five seconds.
 The check uses the normal API base URL (`VITE_BACKEND_URL`, or the Vite proxy
 when unset) and runs on startup, not continuously after the app has loaded.
 
+## Article query keys
+
+Use `articleQueryKeys.list(kind, ...parameters)` for article list queries.
+All lists share a prefix so mutations can invalidate them together without
+refetching article details or comments.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:
