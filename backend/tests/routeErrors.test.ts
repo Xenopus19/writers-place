@@ -101,6 +101,44 @@ describe('route error handling', () => {
     }
   });
 
+  it('paginates article listings with a stable order and supports genre and limit', async () => {
+    mocks.articleFindAll.mockResolvedValue([]);
+    mocks.getLikesCounts.mockResolvedValue(new Map());
+    mocks.genreFindOne.mockResolvedValue({ articles: [{ id: articleId }] });
+
+    await request(app).get('/api/articles?page=1').expect(200, []);
+    expect(mocks.articleFindAll).toHaveBeenLastCalledWith(expect.objectContaining({
+      limit: 4, offset: 0, order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    }));
+
+    await request(app).get('/api/articles?page=2').expect(200, []);
+    expect(mocks.articleFindAll).toHaveBeenLastCalledWith(expect.objectContaining({
+      limit: 4, offset: 4,
+    }));
+
+    await request(app).get('/api/articles?page=2&limit=3&genre=Fiction').expect(200, []);
+    expect(mocks.articleFindAll).toHaveBeenLastCalledWith(expect.objectContaining({
+      where: { id: [articleId] }, limit: 3, offset: 3,
+    }));
+
+    await request(app).get('/api/articles?limit=2').expect(200, []);
+    expect(mocks.articleFindAll).toHaveBeenLastCalledWith(expect.objectContaining({
+      limit: 2, offset: undefined,
+    }));
+    await request(app).get('/api/articles').expect(200, []);
+    expect(mocks.articleFindAll).toHaveBeenLastCalledWith(expect.objectContaining({
+      limit: undefined, offset: undefined,
+    }));
+  });
+
+  it('rejects invalid article pages before querying', async () => {
+    for (const page of ['0', '-1', '1.5', 'abc', '', '180143985094820']) {
+      const response = await request(app).get('/api/articles').query({ page }).expect(400);
+      expect(response.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+    }
+    expect(mocks.articleFindAll).not.toHaveBeenCalled();
+  });
+
   it('returns structured authentication, not-found, and forbidden errors', async () => {
     await request(app).get('/api/users/me').expect(401, {
       status: 401, code: 'UNAUTHORIZED', message: 'Token missing',

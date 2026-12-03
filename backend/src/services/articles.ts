@@ -29,7 +29,9 @@ const requireOwner = (article: Article, userId: string) => {
   }
 };
 
-export const listArticles = async ({ genre, limit }: z.infer<typeof listArticlesSchema>) => {
+const PAGE_SIZE = 4;
+
+export const listArticles = async ({ genre, limit, page }: z.infer<typeof listArticlesSchema>) => {
   let idFilter: string[] | undefined;
   if (genre) {
     const genreRow = await Genre.findOne({
@@ -47,11 +49,13 @@ export const listArticles = async ({ genre, limit }: z.infer<typeof listArticles
     idFilter = (genreRow.articles ?? []).map((article) => article.id);
   }
 
+  const pageSize = limit ?? PAGE_SIZE;
   const articles = await Article.findAll({
     where: idFilter ? { id: idFilter } : undefined,
     include: [genreInclude],
-    order: [['createdAt', 'DESC']],
-    limit,
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    limit: page === undefined ? limit : pageSize,
+    offset: page === undefined ? undefined : (page - 1) * pageSize,
   });
   const likesCounts = await getLikesCounts(articles.map((article) => article.id));
   return articles.map((article) => ({

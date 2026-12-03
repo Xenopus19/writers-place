@@ -7,6 +7,9 @@ GET {{baseUrl}}
 ### Get articles filtered by genre
 GET {{baseUrl}}?genre=Fiction
 
+### Get the second page (1-based; default size 4, limit sets size from 1 to 50)
+GET {{baseUrl}}?page=2&limit=4
+
 ### Search articles by text query (semantic)
 GET {{baseUrl}}/search?q=nuclear%20fusion&limit=3
 
