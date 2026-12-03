@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ImageUploadSchema } from '../schemas/imageUploadSchema.js';
-import { getUploadUrl } from '../util/s3.js';
+import { createImageUpload } from '../services/images.js';
 
 const imagesRouter = Router();
 
@@ -12,8 +12,7 @@ imagesRouter.post('/', async (req, res, next) => {
   }
 
   try {
-    const safeName = parsed.data.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const data = await getUploadUrl(safeName, parsed.data.fileType);
+    const data = await createImageUpload(parsed.data);
     res.status(201).json({ ...data });
   } catch (error) {
     next(error);

@@ -1,8 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from './config.js';
-import type { TokenUser } from '../routers/login.js';
 import { AppError } from './appError.js';
+
+export interface TokenUser {
+  id: string;
+  username: string;
+}
 
 declare module 'express-serve-static-core' {
   interface Request {

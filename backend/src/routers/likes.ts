@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ArticleLike } from '../models/index.js';
+import { likeArticle, unlikeArticle } from '../services/likes.js';
 import { requireArticle } from '../util/articleLookup.js';
 import { requireAuth } from '../util/auth.js';
 
@@ -10,10 +10,7 @@ likesRouter.use(requireArticle('articleId', { attributes: ['id'] }));
 likesRouter.post<{ articleId: string }>('/', async (req, res, next) => {
   try {
     const articleId = String(req.params.articleId);
-    await ArticleLike.bulkCreate([{ articleId, userId: req.tokenUser.id }], {
-      ignoreDuplicates: true,
-    });
-    const likesCount = await ArticleLike.count({ where: { articleId } });
+    const likesCount = await likeArticle(articleId, req.tokenUser.id);
     res.json({ likesCount });
   } catch (error) {
     next(error);
@@ -23,10 +20,7 @@ likesRouter.post<{ articleId: string }>('/', async (req, res, next) => {
 likesRouter.delete<{ articleId: string }>('/', async (req, res, next) => {
   try {
     const articleId = String(req.params.articleId);
-    await ArticleLike.destroy({
-      where: { articleId, userId: req.tokenUser.id },
-    });
-    const likesCount = await ArticleLike.count({ where: { articleId } });
+    const likesCount = await unlikeArticle(articleId, req.tokenUser.id);
     res.json({ likesCount });
   } catch (error) {
     next(error);

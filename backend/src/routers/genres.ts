@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { Genre } from '../models/index.js';
+import { listGenres } from '../services/genres.js';
 
 const genresRouter = Router();
 
 genresRouter.get('/', async (_req, res, next) => {
   try {
-    const genres = await Genre.findAll({ order: [['name', 'ASC']] });
+    const genres = await listGenres();
     res.json(genres);
   } catch (error) {
     next(error);

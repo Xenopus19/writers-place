@@ -10,10 +10,15 @@ const mocks = vi.hoisted(() => ({
   articleFindByPk: vi.fn(),
   articleCreate: vi.fn(),
   genreFindAll: vi.fn(),
+  genreFindOne: vi.fn(),
+  likeCount: vi.fn(),
+  getLikesCounts: vi.fn(),
+  findNearestArticles: vi.fn(),
   userFindByPk: vi.fn(),
   userFindOne: vi.fn(),
   userCreate: vi.fn(),
   commentFindAll: vi.fn(),
+  commentFindByPk: vi.fn(),
   commentCreate: vi.fn(),
   likeBulkCreate: vi.fn(),
   likeDestroy: vi.fn(),
@@ -28,21 +33,21 @@ vi.mock('../src/models/index.js', () => ({
     findByPk: mocks.articleFindByPk,
     create: mocks.articleCreate,
   },
-  Genre: { findAll: mocks.genreFindAll },
+  Genre: { findAll: mocks.genreFindAll, findOne: mocks.genreFindOne },
   User: {
     findByPk: mocks.userFindByPk,
     create: mocks.userCreate,
     scope: () => ({ findOne: mocks.userFindOne }),
   },
-  Comment: { findAll: mocks.commentFindAll, create: mocks.commentCreate },
-  ArticleLike: { bulkCreate: mocks.likeBulkCreate, destroy: mocks.likeDestroy },
+  Comment: { findAll: mocks.commentFindAll, findByPk: mocks.commentFindByPk, create: mocks.commentCreate },
+  ArticleLike: { bulkCreate: mocks.likeBulkCreate, destroy: mocks.likeDestroy, count: mocks.likeCount },
 }));
 vi.mock('../src/util/embeddings.js', () => ({
   embedArticle: mocks.embedArticle,
   embedQuery: mocks.embedQuery,
-  findNearestArticles: vi.fn(),
+  findNearestArticles: mocks.findNearestArticles,
 }));
-vi.mock('../src/util/articleLikes.js', () => ({ getLikesCounts: vi.fn() }));
+vi.mock('../src/util/articleLikes.js', () => ({ getLikesCounts: mocks.getLikesCounts }));
 vi.mock('../src/util/s3.js', () => ({ getUploadUrl: mocks.getUploadUrl }));
 
 import { app } from '../src/app.js';
@@ -235,5 +240,144 @@ describe('route error handling', () => {
     }).expect(201, { data: { id: userId, username: 'testuser' } });
     mocks.articleFindByPk.mockResolvedValueOnce({ id: articleId, userId, destroy: vi.fn() });
     await request(app).delete(articleUrl).set('Authorization', authorization).expect(204);
+  });
+
+  it('preserves comment listing and creation, including missing reload errors', async () => {
+    const comment = { id: randomUUID(), articleId, userId, text: 'Comment', user: { id: userId } };
+    mocks.commentFindAll.mockResolvedValue([comment]);
+    await request(app).get(`${articleUrl}/comments`).expect(200, [comment]);
+    expect(mocks.commentFindAll).toHaveBeenCalledWith(expect.objectContaining({
+      where: { articleId },
+      include: [expect.objectContaining({ as: 'user', attributes: ['id', 'username', 'name', 'avatarUrl'] })],
+      order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    }));
+
+    mocks.commentCreate.mockResolvedValue({ id: comment.id });
+    mocks.commentFindByPk.mockResolvedValueOnce(comment).mockResolvedValueOnce(null);
+    await request(app).post(`${articleUrl}/comments`).set('Authorization', authorization)
+      .send({ text: '  Comment  ' }).expect(201, { data: comment });
+    expect(mocks.commentCreate).toHaveBeenCalledWith({ articleId, userId, text: 'Comment' });
+    expect(mocks.commentFindByPk).toHaveBeenCalledWith(comment.id, {
+      include: [expect.objectContaining({ as: 'user' })],
+    });
+    await request(app).post(`${articleUrl}/comments`).set('Authorization', authorization)
+      .send({ text: 'Comment' }).expect(500, internalError);
+  });
+
+  it('preserves like and unlike persistence and counts', async () => {
+    mocks.likeCount.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
+    await request(app).post(`${articleUrl}/likes`).set('Authorization', authorization)
+      .expect(200, { likesCount: 2 });
+    expect(mocks.likeBulkCreate).toHaveBeenCalledWith(
+      [{ articleId, userId }], { ignoreDuplicates: true }
+    );
+    await request(app).delete(`${articleUrl}/likes`).set('Authorization', authorization)
+      .expect(200, { likesCount: 1 });
+    expect(mocks.likeDestroy).toHaveBeenCalledWith({ where: { articleId, userId } });
+    expect(mocks.likeCount).toHaveBeenCalledTimes(2);
+    expect(mocks.likeCount).toHaveBeenCalledWith({ where: { articleId } });
+  });
+
+  it('hashes new user passwords and sanitizes upload names', async () => {
+    mocks.userCreate.mockResolvedValue({
+      toJSON: () => ({ id: userId, username: 'testuser', passwordHash: 'secret' }),
+    });
+    await request(app).post('/api/users').send({
+      username: 'testuser', name: 'Test User', password: 'password123', avatarUrl: 'https://example.com/avatar.png',
+    }).expect(201, { data: { id: userId, username: 'testuser' } });
+    const createdUser = mocks.userCreate.mock.calls[0][0];
+    expect(createdUser.password).toBeUndefined();
+    expect(await bcrypt.compare('password123', createdUser.passwordHash)).toBe(true);
+
+    mocks.getUploadUrl.mockResolvedValue({ uploadUrl: 'https://example.com/upload', key: 'file' });
+    await request(app).post('/api/images').send({ fileName: 'a b/?.png', fileType: 'image/png' })
+      .expect(201, { uploadUrl: 'https://example.com/upload', key: 'file' });
+    expect(mocks.getUploadUrl).toHaveBeenCalledWith('a_b__.png', 'image/png');
+  });
+
+  it('preserves article list, search and detail responses', async () => {
+    const secondId = randomUUID();
+    const article = (id: string) => ({
+      id,
+      genres: [{ name: 'Z' }, { name: 'A' }],
+      toJSON: () => ({ id, embedding: 'private' }),
+    });
+    const first = article(articleId);
+    const second = article(secondId);
+    mocks.getLikesCounts.mockResolvedValue(new Map([[articleId, 2]]));
+    mocks.articleFindAll.mockResolvedValue([first, second]);
+    mocks.genreFindOne.mockResolvedValue({ articles: [{ id: articleId }, { id: secondId }] });
+
+    await request(app).get('/api/articles?genre=Fiction&limit=2').expect(200, [
+      { id: articleId, genres: ['A', 'Z'], likesCount: 2 },
+      { id: secondId, genres: ['A', 'Z'], likesCount: 0 },
+    ]);
+    expect(mocks.articleFindAll).toHaveBeenLastCalledWith(expect.objectContaining({
+      where: { id: [articleId, secondId] }, limit: 2,
+    }));
+    mocks.genreFindOne.mockResolvedValueOnce(null);
+    await request(app).get('/api/articles?genre=Missing').expect(200, []);
+
+    mocks.embedQuery.mockResolvedValue([1]);
+    mocks.findNearestArticles.mockResolvedValue([{ id: secondId }, { id: articleId }, { id: randomUUID() }]);
+    await request(app).get('/api/articles/search?q=query&limit=3').expect(200, [
+      { id: secondId, genres: ['A', 'Z'], likesCount: 0 },
+      { id: articleId, genres: ['A', 'Z'], likesCount: 2 },
+    ]);
+    expect(mocks.findNearestArticles).toHaveBeenCalledWith([1], 3);
+
+    mocks.articleFindByPk.mockResolvedValue(first);
+    mocks.likeCount.mockResolvedValue(1);
+    await request(app).get(articleUrl).set('Authorization', authorization).expect(200, {
+      id: articleId, genres: ['A', 'Z'], likesCount: 2, likedByMe: true,
+    });
+    await request(app).get(articleUrl).expect(200, {
+      id: articleId, genres: ['A', 'Z'], likesCount: 2, likedByMe: false,
+    });
+    expect(mocks.likeCount).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves article creation and update behavior', async () => {
+    const genres = [{ name: 'Z' }, { name: 'A' }];
+    const setGenres = vi.fn();
+    const created = { setGenres, toJSON: () => ({ id: articleId, embedding: 'private' }) };
+    mocks.genreFindAll.mockResolvedValue(genres);
+    mocks.embedArticle.mockResolvedValue('vector');
+    mocks.articleCreate.mockResolvedValue(created);
+    await request(app).post('/api/articles').set('Authorization', authorization)
+      .send({ title: 'Title', description: 'Description', text: 'Text', genres: ['Z', 'A', 'Z'] })
+      .expect(201, { data: { id: articleId, genres: ['A', 'Z'] } });
+    expect(mocks.genreFindAll).toHaveBeenCalledWith({ where: { name: ['Z', 'A'] } });
+    expect(mocks.articleCreate).toHaveBeenCalledWith({
+      title: 'Title', description: 'Description', text: 'Text', userId, embedding: 'vector',
+    });
+    expect(setGenres).toHaveBeenCalledWith(genres);
+
+    const existing = {
+      id: articleId, userId, title: 'Old', description: 'Description', text: 'Text',
+      genres: [{ name: 'Old genre' }], setGenres: vi.fn(), update: vi.fn(),
+      toJSON: () => ({ id: articleId, embedding: 'private' }),
+    };
+    existing.update.mockResolvedValue(existing);
+    mocks.articleFindByPk.mockResolvedValue(existing);
+    mocks.embedArticle.mockClear();
+    await request(app).put(articleUrl).set('Authorization', authorization)
+      .send({ genres: ['Z', 'A'] }).expect(200, { data: { id: articleId, genres: ['A', 'Z'] } });
+    expect(existing.update).not.toHaveBeenCalled();
+    expect(mocks.embedArticle).not.toHaveBeenCalled();
+
+    await request(app).put(articleUrl).set('Authorization', authorization)
+      .send({ text: 'New text' }).expect(200);
+    expect(existing.update).toHaveBeenLastCalledWith({ text: 'New text' });
+    expect(mocks.embedArticle).not.toHaveBeenCalled();
+
+    await request(app).put(articleUrl).set('Authorization', authorization)
+      .send({ title: 'New title' }).expect(200);
+    expect(mocks.embedArticle).toHaveBeenCalledWith({
+      title: 'New title', description: 'Description', text: 'Text',
+    });
+    expect(existing.update).toHaveBeenLastCalledWith({
+      title: 'New title', description: 'Description', text: 'Text', embedding: 'vector',
+    });
   });
 });
